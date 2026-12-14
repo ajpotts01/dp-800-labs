@@ -1,0 +1,15 @@
+services:
+  sql-server-2025:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    container_name: sql-server-2025-dp-800
+    hostname: sql-server-2025-dp-800
+    ports:
+      - "1433:1433"
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}"
+    volumes:
+      - sql2025-dp-800-data:/var/opt/mssql
+
+volumes:
+  sql2025-dp-800-data:
