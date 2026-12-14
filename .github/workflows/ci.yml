@@ -20,10 +20,11 @@ jobs:
 
       - id: set-matrix
         run: |
-          BASE="${{ github.event.before }}"
+          set -o pipefail
+          BASE="origin/${{ github.base_ref }}...HEAD"
 
           # Get changed files
-          DIRS=$(git diff --name-only "$BASE" "${{ github.sha }}" -- 'labs/' \
+          DIRS=$(git diff --name-only "$BASE" -- 'labs/' \
               | xargs -r dirname \
               | sort -u \
               | awk '{ if (system("ls " $0 "/*.sql >/dev/null 2>&1") == 0) print $0 }' \
