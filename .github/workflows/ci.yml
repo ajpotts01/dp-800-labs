@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/ci.yml"
+      - "labs/**"
 
 jobs:
   detect-changed-projects:
@@ -19,13 +20,14 @@ jobs:
 
       - id: set-matrix
         run: |
-          BASE="${{ github.event.before }}"
+          set -o pipefail
+          BASE="origin/${{ github.base_ref }}...HEAD"
 
           # Get changed files
-          DIRS=$(git diff --name-only "$BASE" "${{ github.sha }}" -- 'labs/' \
+          DIRS=$(git diff --name-only "$BASE" -- 'labs/' \
               | xargs -r dirname \
               | sort -u \
-              | awk '{ if (system("ls " $0 "/*.tf >/dev/null 2>&1") == 0) print $0 }' \
+              | awk '{ if (system("ls " $0 "/*.sql >/dev/null 2>&1") == 0) print $0 }' \
               | jq -R -s -c 'split("\n")[:-1]')
 
           echo "matrix=$DIRS" >> "$GITHUB_OUTPUT"
@@ -52,4 +54,4 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
       - name: Run sqlfluff
         run: |
-          uvx sqlfluff==4.6.0 lint --dialect tsql .
+          uvx sqlfluff==4.6.0 lint .

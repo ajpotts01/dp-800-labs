@@ -1,2 +1,2 @@
- CREATE DATABASE EcommerceDB;
- GO
+CREATE DATABASE EcommerceDB;
+GO

@@ -1,0 +1,17 @@
+[sqlfluff]
+dialect = tsql
+max_line_length = 120
+
+# CP02: T-SQL mixes PascalCase (ProductID) with uppercase prefixes (IX_Category, PF_OrderDate)
+# RF04: Allow common column names like Description without forcing brackets
+exclude_rules = CP02, RF04
+
+[sqlfluff:indentation]
+indent_unit = space
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = upper
