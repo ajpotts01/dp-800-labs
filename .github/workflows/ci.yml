@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/ci.yml"
+
+jobs:
+  detect-changed-projects:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      has_changes: ${{ steps.set-matrix.outputs.has_changes }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Get all history, for diffs to detect changes
+
+      - id: set-matrix
+        run: |
+          BASE="${{ github.event.before }}"
+
+          # Get changed files
+          DIRS=$(git diff --name-only "$BASE" "${{ github.sha }}" -- 'labs/' \
+              | xargs -r dirname \
+              | sort -u \
+              | awk '{ if (system("ls " $0 "/*.tf >/dev/null 2>&1") == 0) print $0 }' \
+              | jq -R -s -c 'split("\n")[:-1]')
+
+          echo "matrix=$DIRS" >> "$GITHUB_OUTPUT"
+          if [ "$DIRS" != "[]" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+  sql-ci:
+    needs: detect-changed-projects
+    if: needs.detect-changed-projects.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        working_dir: ${{ fromJson(needs.detect-changed-projects.outputs.matrix) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.working_dir }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      - name: Run sqlfluff
+        run: |
+          uvx sqlfluff==4.6.0 lint --dialect tsql .
